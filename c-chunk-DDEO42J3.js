@@ -1,0 +1,1 @@
+import{na as o}from"./c-chunk-OWEUPXLK.js";var e=[];function a(t){let n=new o;return e.length||setTimeout(s,4e3),e.push(()=>{n.copy(t()),n.needsUpdate=!0}),n}var i=()=>{try{e.shift()()}catch(t){console.warn("picture",t)}},c=()=>{for(;e.length;)i()};async function s(){for(;e.length;)i(),await new Promise(t=>setTimeout(t,0))}export{a,c as b};
