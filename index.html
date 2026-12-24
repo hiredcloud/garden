@@ -13,7 +13,42 @@
 <body>
 <div id="stage"></div>
 <div id="ui"></div>
-<div id="veil" class="on"></div>
-<script type="module" src="app-BAF338C2.js"></script>
+<div id="veil" class="on"><div id="opening"><p id="openWord"></p><div id="openBar"><i></i></div><p id="openInfo"></p><button id="openAgain" hidden></button></div></div>
+<style>
+#opening{position:absolute;left:12%;right:12%;top:50%;transform:translateY(-50%);text-align:center;color:#e9f1ec;font:600 19px/1.35 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+#openBar{height:5px;border-radius:3px;background:rgba(255,255,255,.16);margin:18px auto 0;max-width:230px;overflow:hidden}#openBar i{display:block;height:100%;width:100%;border-radius:3px;background:#f2a9c4;transform:translateX(-96%);transition:transform .8s}
+#openInfo{margin-top:22px;font:500 13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#a9bfb2;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}#openInfo:empty{display:none}
+#openAgain{margin-top:24px;padding:14px 26px;border-radius:26px;background:#fcfdfc;color:#1c2620;font-weight:650}
+</style>
+<script>
+// The opening screen. It runs before everything else and in old browsers too, so a start that stops can always say where.
+// Each start leaves a note on the phone; if the one before never finished, the garden opens lighter (core/app.js reads `tries`).
+(function () {
+  var KEY = 'opening', began = Date.now(), prev = null, first = true, over = false, el = function (id) { return document.getElementById(id); }, ro = /^ro/i.test(navigator.language || '');
+  try { var s = JSON.parse(localStorage.getItem('garden.settings') || '{}'); if (s.lang) ro = s.lang === 'ro'; prev = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* nothing kept */ }
+  var unfinished = prev && !prev.done && began - prev.at < 600000, tries = unfinished ? prev.tries + 1 : 1, step = 'code', why = '';
+  function keep(done) { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), tries: tries, step: step, why: why, done: !!done })); } catch (e) { /* no room */ } }
+  function info() {
+    var ios = /OS (\d+[_\d]*)/.exec(navigator.userAgent), v = /Version\/([\d.]+)/.exec(navigator.userAgent);
+    return ['step: ' + step, 'seconds: ' + Math.round((Date.now() - began) / 1000) + ', try ' + tries, unfinished ? 'last time: ' + prev.step + (prev.why ? ' (' + prev.why + ')' : '') : '', 'system: ' + (ios ? 'iOS ' + ios[1].replace(/_/g, '.') : '?') + (v ? ', Safari ' + v[1] : '') + ', ' + screen.width + 'x' + screen.height, why].filter(Boolean).join('\n');
+  }
+  var clock = setInterval(function () { if (!over && first && Date.now() - began > 25000) el('openInfo').textContent = info(); }, 1000);
+  var START = (window.START = {
+    tries: tries, busy: true, hurt: !!(unfinished && (prev.why || tries > 2)), // hurt: the phone gave up by itself, she did not just close the app
+    step: function (name, share) { if (over) return Promise.resolve(); step = name; if (first) keep(); el('openBar').firstChild.style.transform = 'translateX(' + (Math.min(1, share) * 100 - 100) + '%)'; return new Promise(function (r) { setTimeout(r, 34); }); }, // long enough for the bar to be drawn
+    fail: function (e) {
+      if (over) return; over = true; why = String((e && (e.message || e.reason && e.reason.message || e.reason)) || e || 'stopped').slice(0, 220); var at = e && (e.stack || e.error && e.error.stack || e.reason && e.reason.stack); keep();
+      el('veil').classList.add('on'); el('openWord').textContent = ro ? 'Grădina nu s-a putut deschide.' : 'The garden could not open.'; el('openBar').style.display = 'none'; el('openInfo').textContent = info() + (at ? '\n' + String(at).split('\n').slice(0, 3).join('\n').replace(/https?:\/\/[^ ]*\//g, '').slice(0, 260) : '');
+      var b = el('openAgain'); b.hidden = false; b.textContent = ro ? 'Încearcă din nou' : 'Try again'; b.onclick = function () { location.reload(); };
+    },
+    lost: function () { why = 'graphics lost'; if (!START.busy) return location.reload(); keep(); if (tries < 4) return location.reload(); START.fail('graphics lost'); }, // the phone took its graphics back
+    done: function () { if (over) return; START.busy = false; el('openInfo').textContent = ''; el('openWord').textContent = ro ? 'Pe drum' : 'On the way'; if (first) { first = false; clearInterval(clock); step = 'open'; setTimeout(function () { keep(true); }, 4000); } }
+  });
+  el('openWord').textContent = ro ? 'Se deschide grădina' : 'Opening the garden'; keep();
+  addEventListener('error', function (e) { if (START.busy && first && (e.message || e.target && e.target.tagName === 'SCRIPT')) START.fail(e.message ? e : 'a file did not arrive'); }, true);
+  addEventListener('unhandledrejection', function (e) { if (START.busy && first) START.fail(e); });
+})();
+</script>
+<script type="module" src="app-0175FD71.js"></script>
 </body>
 </html>
